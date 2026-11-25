@@ -83,10 +83,20 @@ model Reminder {
   id String @id @default(cuid())
   userId String
   templateId String?
+  kind String @default("vaccination")
+  title String @default("")
+  hospitalName String @default("")
   dueAt DateTime
+  notifyAt DateTime?
+  timeZone String @default("Asia/Kolkata")
+  emailSentAt DateTime?
+  smsSentAt DateTime?
+  webNotifiedAt DateTime?
+  lastAttemptAt DateTime?
   status ReminderStatus @default(PENDING)
   createdAt DateTime @default(now())
   @@index([userId, dueAt])
+  @@index([status, notifyAt])
 }
 model Hospital {
   id String @id @default(cuid())
@@ -212,6 +222,7 @@ model Notification {
   userId String
   type String
   payload String @db.Text
+  readAt DateTime?
   sentAt DateTime?
   createdAt DateTime @default(now())
   @@index([userId])

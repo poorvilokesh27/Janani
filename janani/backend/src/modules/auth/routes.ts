@@ -8,7 +8,7 @@ import type { PrismaClient } from '@prisma/client';
 import { loadEnv } from '../../config/env';
 import { ConsoleSmsProvider } from '../../providers/sms/console';
 import type { SmsProvider } from '../../providers/sms/interface';
-
+import { sendOTPEmail } from '../../services/emailService';
 const mobilePattern = /^\+[1-9]\d{9,14}$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const otpPattern = /^\d{6}$/;
@@ -80,7 +80,8 @@ export function createAuthRouter(prisma: PrismaClient, sms: SmsProvider = new Co
           expiresAt,
         },
       });
-      await sms.sendOtp(identifier, code);
+      if (method === 'email') await sendOTPEmail(identifier, code);
+      else await sms.sendOtp(identifier, code);
       res.status(202).json({ message: 'OTP sent successfully', expiresInSeconds: otpTtlMs / 1000 });
     } catch (error) {
       next(error);

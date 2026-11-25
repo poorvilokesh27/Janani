@@ -55,3 +55,8 @@ export const saveCycleLog = (cycleDate, cycleLength, notes) => apiRequest('/cycl
   method: 'POST',
   body: JSON.stringify({ cycleDate, cycleLength: Number(cycleLength), notes }),
 });
+export const getReminders = () => apiRequest('/reminders');
+export const createReminder = (reminder) => apiRequest('/reminders', { method: 'POST', body: JSON.stringify(reminder) });
+export const deleteReminder = (id) => apiRequest(`/reminders/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const getNotifications = () => apiRequest('/notifications');
+export const markNotificationRead = (id) => apiRequest(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' });

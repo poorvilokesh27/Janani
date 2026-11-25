@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" role="img" aria-labelledby="title desc">
+  <title id="title">Educational pregnancy growth illustration</title>
+  <desc id="desc">A gentle illustration of a baby growing inside the uterus.</desc>
+  <rect width="640" height="280" rx="28" fill="#e4eee5"/>
+  <path d="M321 38c-92 0-153 57-153 119 0 63 61 85 153 85s153-22 153-85c0-62-61-119-153-119Z" fill="#f2c5b2"/>
+  <path d="M321 61c-58 0-101 40-101 89 0 44 43 68 101 68s101-24 101-68c0-49-43-89-101-89Z" fill="#f8ddd0"/>
+  <circle cx="328" cy="130" r="36" fill="#b8785e"/>
+  <path d="M296 154c12 34 61 42 79 5 10 34-17 63-48 54-22-6-36-30-31-59Z" fill="#789789"/>
+  <circle cx="316" cy="121" r="4" fill="#263735"/>
+  <circle cx="340" cy="121" r="4" fill="#263735"/>
+  <path d="M320 137c6 5 13 5 19 0" fill="none" stroke="#263735" stroke-width="3" stroke-linecap="round"/>
+  <path d="M93 130h45M502 130h45" stroke="#b8cdbb" stroke-width="3" stroke-linecap="round"/>
+</svg>

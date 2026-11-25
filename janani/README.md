@@ -20,6 +20,8 @@ Prerequisites: Node.js 20+, npm, and MySQL 8+.
 
 The frontend uses the Prisma API on port 4000. The older `backend/server.js` and `database/schema.sql` belong to a legacy mysql2 API on port 5000; don't use those to start or initialize the current sign-in API.
 
+Reminder entries are stored in the Prisma database. The API sends the selected alert one day before the appointment at the time chosen in the form. Email reminders require `EMAIL_USER` and `EMAIL_PASS`; SMS reminders require a Twilio account configured with `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER`. The browser notification appears while JANANI is open and browser notifications are allowed. Keep the API running for scheduled email and SMS delivery.
+
 1. Start MySQL 8+. Ensure the database named in `backend/.env`'s `DATABASE_URL` exists. The checked-in Docker Compose setup creates `janani_db` automatically if you prefer Docker.
 2. Copy `backend/.env.example` to `backend/.env` if needed, then set a valid MySQL `DATABASE_URL` and long random JWT, OTP, and encryption secrets. Do not paste secrets into chat or commit `.env`.
 3. From this `janani` folder, install dependencies with `npm install` and `npm run install:all`.
