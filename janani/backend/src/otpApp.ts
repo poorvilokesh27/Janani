@@ -16,6 +16,7 @@ import { createChatRouter } from './modules/chat/routes';
 import { createCycleRouter } from './modules/cycle/routes';
 import { createRemindersRouter } from './modules/reminders/routes';
 import { createNotificationsRouter } from './modules/notifications/routes';
+import { createFacilitiesRouter } from './modules/facilities/routes';
 
 export interface AppDependencies {
   prisma?: PrismaClient;
@@ -59,6 +60,7 @@ export function createApp(dependencies: AppDependencies = {}) {
   if (prisma) app.use('/api/cycles', createCycleRouter(prisma));
   if (prisma) app.use('/api/reminders', createRemindersRouter(prisma));
   if (prisma) app.use('/api/notifications', createNotificationsRouter(prisma));
+  if (prisma) app.use('/api/facilities', createFacilitiesRouter(prisma));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found', requestId: res.locals.requestId });

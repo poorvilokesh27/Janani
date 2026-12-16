@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, Baby, CalendarDays, Check, Droplets, HeartPulse, MapPin, NotebookPen, ShieldCheck, Stethoscope, Utensils } from 'lucide-react';
+import useNearbyFacilities from './hooks/useNearbyFacilities';
 
 const labels = {
   en: {
@@ -35,11 +36,17 @@ const labels = {
     warning: 'Important warning signs',
     warningText: 'Bleeding, fluid leakage, severe pain, severe headache, trouble breathing, or reduced baby movements need prompt medical assessment. Do not wait for the next check-in.',
     findHospital: 'Find nearby maternity hospitals',
+    findAnganwadi: 'Nearby Anganwadi centres',
+    findAnganwadiMap: 'Search Anganwadis on Google Maps',
+    findingAnganwadi: 'Searching nearby Anganwadi centres…',
+    noAnganwadi: 'No Anganwadi centres were found within 10 km.',
+    openAnganwadi: 'Get directions',
+    mapPrivacy: 'Coordinates are sent to OpenStreetMap to find nearby centres; listings may be incomplete. Map links open Google Maps.',
     location: 'Get my current location',
     live: 'Start live location',
     stop: 'Stop live location',
     sos: 'Call emergency services (112)',
-    locationReady: 'Location is ready. Open Maps to find nearby care.',
+    locationReady: 'Nearby Anganwadi centres appear below after you share your location.',
     locationError: 'Location permission is unavailable. Please enable it or call 112 for an emergency.',
     report: 'Monthly progress',
     reportText: 'Your answers and measurements are saved on this device for your next conversation with a health worker.',
@@ -56,15 +63,9 @@ const labels = {
     confirmation: 'Pregnancy confirmation',
     notConfirmed: 'Pregnancy is not confirmed yet. Please repeat a pregnancy test as advised or speak with a qualified health worker. This answer does not tell us whether a baby is developing.',
     confirmed: 'Pregnancy confirmed by your answer. The growth illustration below is general education, not a diagnosis or scan.',
-    anganwadi: 'Anganwadi worker contact',
-    workerName: 'Worker name',
-    workerPhone: 'Worker phone number',
-    saveContact: 'Save contact',
-    contactSaved: 'Contact saved',
     openMap: 'Open map at my current location',
     mapNeedsLocation: 'Get your current location first, then open the map.',
-    monthEight: 'Hospital search is available here. Live location starts in Month 9.',
-    monthNine: 'Live location is available in Month 9 for delivery preparation.',
+    locationLoading: 'Getting location…',
   },
   kn: {
     intro: 'ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಗರ್ಭಾವಸ್ಥೆಯ ತಿಂಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
@@ -99,11 +100,17 @@ const labels = {
     warning: 'ಮುಖ್ಯ ಎಚ್ಚರಿಕೆ ಸೂಚನೆಗಳು',
     warningText: 'ರಕ್ತಸ್ರಾವ, ನೀರು ಸೋರಿಕೆ, ತೀವ್ರ ನೋವು, ತೀವ್ರ ತಲೆನೋವು, ಉಸಿರಾಟದ ತೊಂದರೆ ಅಥವಾ ಮಗುವಿನ ಚಲನೆ ಕಡಿಮೆಯಾಗುವುದು ತಕ್ಷಣ ವೈದ್ಯಕೀಯ ಪರಿಶೀಲನೆ ಅಗತ್ಯವಿರುವ ಸೂಚನೆಗಳು. ಮುಂದಿನ ಪರಿಶೀಲನೆವರೆಗೆ ಕಾಯಬೇಡಿ.',
     findHospital: 'ಹತ್ತಿರದ ಹೆರಿಗೆ ಆಸ್ಪತ್ರೆಗಳನ್ನು ಹುಡುಕಿ',
+    findAnganwadi: 'ಹತ್ತಿರದ ಅಂಗನವಾಡಿಗಳು',
+    findAnganwadiMap: 'Google Maps ನಲ್ಲಿ ಅಂಗನವಾಡಿಗಳನ್ನು ಹುಡುಕಿ',
+    findingAnganwadi: 'ಹತ್ತಿರದ ಅಂಗನವಾಡಿಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…',
+    noAnganwadi: '10 ಕಿ.ಮೀ. ಒಳಗೆ ಅಂಗನವಾಡಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ.',
+    openAnganwadi: 'ದಾರಿ ಪಡೆಯಿರಿ',
+    mapPrivacy: 'ಹತ್ತಿರದ ಕೇಂದ್ರಗಳನ್ನು ಹುಡುಕಲು ಸ್ಥಳ ನಿರ್ದೇಶಾಂಕಗಳನ್ನು OpenStreetMap ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ; ಪಟ್ಟಿ ಅಪೂರ್ಣವಾಗಿರಬಹುದು. ನಕ್ಷೆ ಲಿಂಕ್‌ಗಳು Google Maps ತೆರೆಯುತ್ತವೆ.',
     location: 'ನನ್ನ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಪಡೆಯಿರಿ',
     live: 'ಲೈವ್ ಸ್ಥಳ ಪ್ರಾರಂಭಿಸಿ',
     stop: 'ಲೈವ್ ಸ್ಥಳ ನಿಲ್ಲಿಸಿ',
     sos: 'ತುರ್ತು ಸೇವೆಗಳಿಗೆ ಕರೆ ಮಾಡಿ (112)',
-    locationReady: 'ಸ್ಥಳ ಸಿದ್ಧವಾಗಿದೆ. ಹತ್ತಿರದ ಆರೈಕೆಗಾಗಿ ನಕ್ಷೆ ತೆರೆಯಿರಿ.',
+    locationReady: 'ಸ್ಥಳ ಹಂಚಿಕೊಂಡ ನಂತರ ಹತ್ತಿರದ ಅಂಗನವಾಡಿಗಳು ಕೆಳಗೆ ಕಾಣಿಸುತ್ತವೆ.',
     locationError: 'ಸ್ಥಳ ಅನುಮತಿ ಲಭ್ಯವಿಲ್ಲ. ಅದನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ ಅಥವಾ ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 112 ಗೆ ಕರೆ ಮಾಡಿ.',
     report: 'ಮಾಸಿಕ ಪ್ರಗತಿ',
     reportText: 'ನಿಮ್ಮ ಉತ್ತರಗಳು ಮತ್ತು ಅಳತೆಗಳನ್ನು ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ. ಆರೋಗ್ಯ ಕಾರ್ಯಕರ್ತರೊಂದಿಗೆ ಮಾತನಾಡುವಾಗ ಬಳಸಿ.',
@@ -120,15 +127,9 @@ const labels = {
     confirmation: 'ಗರ್ಭಧಾರಣೆ ದೃಢೀಕರಣ',
     notConfirmed: 'ಗರ್ಭಧಾರಣೆ ಇನ್ನೂ ದೃಢಪಟ್ಟಿಲ್ಲ. ಸಲಹೆಯಂತೆ ಪರೀಕ್ಷೆಯನ್ನು ಮತ್ತೆ ಮಾಡಿ ಅಥವಾ ಅರ್ಹ ಆರೋಗ್ಯ ಕಾರ್ಯಕರ್ತರನ್ನು ಭೇಟಿ ಮಾಡಿ. ಈ ಉತ್ತರದಿಂದ ಮಗು ಬೆಳೆಯುತ್ತಿದೆಯೇ ಎಂದು ತಿಳಿಯಲು ಸಾಧ್ಯವಿಲ್ಲ.',
     confirmed: 'ನಿಮ್ಮ ಉತ್ತರದ ಪ್ರಕಾರ ಗರ್ಭಧಾರಣೆ ದೃಢವಾಗಿದೆ. ಕೆಳಗಿನ ಬೆಳವಣಿಗೆ ಚಿತ್ರಣವು ಸಾಮಾನ್ಯ ಮಾಹಿತಿ ಮಾತ್ರ; ಇದು ರೋಗನಿರ್ಣಯ ಅಥವಾ ಸ್ಕ್ಯಾನ್ ಅಲ್ಲ.',
-    anganwadi: 'ಅಂಗನವಾಡಿ ಕಾರ್ಯಕರ್ತೆ ಸಂಪರ್ಕ',
-    workerName: 'ಕಾರ್ಯಕರ್ತೆಯ ಹೆಸರು',
-    workerPhone: 'ಕಾರ್ಯಕರ್ತೆಯ ಫೋನ್ ಸಂಖ್ಯೆ',
-    saveContact: 'ಸಂಪರ್ಕ ಉಳಿಸಿ',
-    contactSaved: 'ಸಂಪರ್ಕ ಉಳಿಸಲಾಗಿದೆ',
     openMap: 'ನನ್ನ ಪ್ರಸ್ತುತ ಸ್ಥಳದಲ್ಲಿ ನಕ್ಷೆ ತೆರೆಯಿರಿ',
     mapNeedsLocation: 'ಮೊದಲು ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಪಡೆಯಿರಿ, ನಂತರ ನಕ್ಷೆ ತೆರೆಯಿರಿ.',
-    monthEight: 'ಇಲ್ಲಿ ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ ಹುಡುಕಬಹುದು. ಲೈವ್ ಸ್ಥಳ 9ನೇ ತಿಂಗಳಲ್ಲಿ ಮಾತ್ರ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ.',
-    monthNine: 'ಹೆರಿಗೆ ಸಿದ್ಧತೆಗೆ 9ನೇ ತಿಂಗಳಲ್ಲಿ ಲೈವ್ ಸ್ಥಳ ಲಭ್ಯವಿದೆ.',
+    locationLoading: 'ಸ್ಥಳ ಪಡೆಯಲಾಗುತ್ತಿದೆ…',
   },
   hi: {
     intro: 'अपना वर्तमान गर्भावस्था महीना चुनें।',
@@ -163,11 +164,17 @@ const labels = {
     warning: 'महत्वपूर्ण चेतावनी संकेत',
     warningText: 'खून आना, पानी आना, तेज दर्द, तेज सिरदर्द, सांस लेने में परेशानी या शिशु की हलचल कम होना तुरंत चिकित्सा जांच के संकेत हैं। अगली जांच तक इंतजार न करें।',
     findHospital: 'पास के प्रसूति अस्पताल खोजें',
+    findAnganwadi: 'पास के आंगनवाड़ी केंद्र',
+    findAnganwadiMap: 'Google Maps पर आंगनवाड़ी खोजें',
+    findingAnganwadi: 'पास के आंगनवाड़ी केंद्र खोजे जा रहे हैं…',
+    noAnganwadi: '10 किमी के भीतर कोई आंगनवाड़ी केंद्र नहीं मिला।',
+    openAnganwadi: 'रास्ता देखें',
+    mapPrivacy: 'पास के केंद्र खोजने के लिए निर्देशांक OpenStreetMap को भेजे जाते हैं; सूची अधूरी हो सकती है। मैप लिंक Google Maps खोलते हैं।',
     location: 'मेरा वर्तमान स्थान लें',
     live: 'लाइव लोकेशन शुरू करें',
     stop: 'लाइव लोकेशन रोकें',
     sos: 'आपातकालीन सेवा को कॉल करें (112)',
-    locationReady: 'लोकेशन तैयार है। पास की देखभाल खोजने के लिए मैप खोलें।',
+    locationReady: 'लोकेशन साझा करने के बाद पास के आंगनवाड़ी केंद्र नीचे दिखेंगे।',
     locationError: 'लोकेशन की अनुमति उपलब्ध नहीं है। इसे चालू करें या आपातकाल में 112 पर कॉल करें।',
     report: 'मासिक प्रगति',
     reportText: 'आपके जवाब और माप इस डिवाइस पर सेव हैं। स्वास्थ्यकर्मी से बात करते समय इन्हें दिखाएं।',
@@ -184,15 +191,9 @@ const labels = {
     confirmation: 'गर्भावस्था की पुष्टि',
     notConfirmed: 'गर्भावस्था अभी पक्की नहीं है। सलाह के अनुसार गर्भावस्था परीक्षण दोहराएं या स्वास्थ्यकर्मी से बात करें। इस जवाब से यह नहीं पता चलता कि शिशु विकसित हो रहा है या नहीं.',
     confirmed: 'आपके जवाब के अनुसार गर्भावस्था की पुष्टि है। नीचे का विकास चित्र सामान्य जानकारी है, निदान या स्कैन नहीं.',
-    anganwadi: 'आंगनवाड़ी कार्यकर्ता संपर्क',
-    workerName: 'कार्यकर्ता का नाम',
-    workerPhone: 'कार्यकर्ता का फोन नंबर',
-    saveContact: 'संपर्क सेव करें',
-    contactSaved: 'संपर्क सेव हो गया',
     openMap: 'मेरी वर्तमान लोकेशन पर मैप खोलें',
     mapNeedsLocation: 'पहले वर्तमान लोकेशन लें, फिर मैप खोलें.',
-    monthEight: 'यहां पास के अस्पताल खोज सकते हैं। लाइव लोकेशन केवल 9वें महीने में शुरू होती है.',
-    monthNine: 'प्रसव की तैयारी के लिए 9वें महीने में लाइव लोकेशन उपलब्ध है.',
+    locationLoading: 'लोकेशन प्राप्त हो रही है…',
   },
 };
 
@@ -274,12 +275,19 @@ export default function PregnancyTracker({ language, onSave }) {
   const [checkInSaved, setCheckInSaved] = useState(false);
   const [healthSaved, setHealthSaved] = useState(false);
   const [checkInError, setCheckInError] = useState('');
-  const [contact, setContact] = useState({ name: '', phone: '' });
-  const [contactSaved, setContactSaved] = useState(false);
   const [location, setLocation] = useState(null);
   const [tracking, setTracking] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [locationBusy, setLocationBusy] = useState(false);
   const watchIdRef = useRef(null);
+  const {
+    facilities,
+    loading: anganwadiLoading,
+    error: anganwadiError,
+    hasSearched: anganwadiSearched,
+    refresh: refreshNearbyAnganwadis,
+  } = useNearbyFacilities(location);
+  const nearbyAnganwadis = facilities.filter((facility) => facility.type === 'anganwadi');
 
   const selected = useMemo(() => month ? content[Number(month) - 1] : null, [content, month]);
 
@@ -293,8 +301,6 @@ export default function PregnancyTracker({ language, onSave }) {
     setCheckInSaved(Boolean(stored.checkInSaved));
     setHealthSaved(Boolean(stored.healthSaved));
     setCheckInError('');
-    setContact(JSON.parse(window.localStorage.getItem(`${storageKey(month)}_anganwadi`) || '{"name":"","phone":""}'));
-    setContactSaved(false);
   }, [month]);
 
   const saveMonth = async (event) => {
@@ -327,12 +333,6 @@ export default function PregnancyTracker({ language, onSave }) {
     setHealthSaved(true);
   };
 
-  const saveAnganwadiContact = (event) => {
-    event.preventDefault();
-    window.localStorage.setItem(`${storageKey(month)}_anganwadi`, JSON.stringify(contact));
-    setContactSaved(true);
-  };
-
   const updateSonography = (key, value) => {
     const next = { ...sonography, [key]: value };
     setSonography(next);
@@ -341,11 +341,24 @@ export default function PregnancyTracker({ language, onSave }) {
 
   const getLocation = () => {
     setLocationError('');
+    setLocation(null);
     if (!navigator.geolocation) {
       setLocationError(text.locationError);
       return;
     }
-    navigator.geolocation.getCurrentPosition((position) => setLocation({ ...position.coords, recordedAt: new Date().toISOString() }), () => setLocationError(text.locationError), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    setLocationBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({ ...position.coords, recordedAt: new Date().toISOString() });
+        refreshNearbyAnganwadis();
+        setLocationBusy(false);
+      },
+      () => {
+        setLocationError(text.locationError);
+        setLocationBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
   };
 
   const toggleTracking = () => {
@@ -353,8 +366,8 @@ export default function PregnancyTracker({ language, onSave }) {
       setLocationError(text.locationError);
       return;
     }
-    if (tracking) {
-      if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
       setTracking(false);
       return;
@@ -364,9 +377,12 @@ export default function PregnancyTracker({ language, onSave }) {
       setLocation({ ...position.coords, recordedAt: new Date().toISOString() });
       setTracking(true);
     }, () => {
+      if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
       setTracking(false);
       setLocationError(text.locationError);
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 });
+    setTracking(true);
   };
 
   useEffect(() => () => {
@@ -380,15 +396,18 @@ export default function PregnancyTracker({ language, onSave }) {
     return answers[index] === text.yes && /bleed|bleeding|fluid|pain|reduction|reduced|contraction|रक्त|खून|पानी|दर्द|कम|ಸ್ರಾವ|ರಕ್ತ|ನೀರು|ನೋವು|ಕಡಿಮ/.test(lower);
   });
   const pregnancyConfirmed = Object.values(answers).some((answer, index) => questions[index]?.toLowerCase().includes('confirm') && answer === text.yes);
-  const locationAvailableForMonth = Number(month) <= 8;
-  const liveAvailableForMonth = Number(month) === 9;
-  const openCurrentMap = () => {
-    if (!location) {
-      setLocationError(text.mapNeedsLocation);
-      return;
-    }
-    window.open(`https://www.google.com/maps/@${location.latitude},${location.longitude},16z`, '_blank', 'noopener,noreferrer');
-  };
+ const openCurrentMap = () => {
+  if (!location) {
+    setLocationError(text.mapNeedsLocation);
+    return;
+  }
+
+  window.open(
+    `https://www.google.com/maps?q=${location.latitude},${location.longitude}`,
+    '_blank',
+    'noopener,noreferrer'
+  );
+};
 
   return <div className="pregnancy-tracker">
     <p>{text.intro}</p>
@@ -409,7 +428,75 @@ export default function PregnancyTracker({ language, onSave }) {
       <form className="pregnancy-health-form" onSubmit={saveHealth}><div className="pregnancy-section-title"><Droplets size={19} /><h4>{text.healthTracking}</h4></div><div className="pregnancy-health-grid">{[['weight', text.weight, 'number'], ['bp', text.bp, 'text'], ['sleep', text.sleep, 'number'], ['water', text.water, 'number'], ['mood', text.mood, 'text']].map(([key, label, type]) => <label key={key}>{label}<input type={type} value={health[key]} onChange={(event) => { setHealth({ ...health, [key]: event.target.value }); setHealthSaved(false); }} /></label>)}</div><label>{text.notes}<textarea value={health.notes} onChange={(event) => { setHealth({ ...health, notes: event.target.value }); setHealthSaved(false); }} maxLength={1000} /></label><button className="outline-button" type="submit"><NotebookPen size={16} />{healthSaved ? text.notesSaved : text.saveNotes}</button></form>
       {checkInSaved && healthSaved && <section className="pregnancy-review"><Baby size={23} /><div><h4>{text.reviewTitle}</h4><p>{text.reviewText}</p>{hasConcerningAnswer && <strong>{text.reviewWarning}</strong>}<h4>{text.confirmation}</h4><p className={pregnancyConfirmed ? 'review-confirmed' : 'review-not-confirmed'}>{pregnancyConfirmed ? text.confirmed : text.notConfirmed}</p><h4>{text.babyStage}</h4><div className="baby-growth-illustration" aria-label={`${text.month} ${month} ${text.baby}`}><Baby size={52} /><span>{text.month} {month}</span></div><small>{text.stageText}</small></div></section>}
       <section className="pregnancy-warning"><AlertTriangle size={20} /><div><h4>{text.warning}</h4><p>{text.warningText}</p></div></section>
-      <section className="pregnancy-location"><div className="pregnancy-section-title"><MapPin size={19} /><h4>{text.findHospital}</h4></div><p>{Number(month) === 8 ? text.monthEight : Number(month) === 9 ? text.monthNine : text.locationReady}</p><div className="pregnancy-location-actions">{locationAvailableForMonth && <button className="outline-button" type="button" onClick={getLocation}>{text.location}</button>}{liveAvailableForMonth && <button className="outline-button" type="button" onClick={toggleTracking}>{tracking ? text.stop : text.live}</button>}{locationAvailableForMonth && <button className="primary-button" type="button" onClick={() => { if (location) window.open(`https://www.google.com/maps/search/?api=1&query=${location.latitude},${location.longitude}+maternity+hospital`, '_blank', 'noopener,noreferrer'); else { getLocation(); } }}>{text.findHospital}</button>}{location && <button className="outline-button" type="button" onClick={openCurrentMap}>{text.openMap}</button>}</div>{location && <div className="location-details" role="status"><strong>{text.currentLocation}</strong><span>{text.coordinates}: {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</span><span>{text.accuracy}: {Math.round(location.accuracy)} m</span><span>{text.updated}: {new Date(location.recordedAt).toLocaleTimeString()}</span></div>}{locationError && <p className="form-error" role="alert">{locationError}</p>}<form className="anganwadi-contact-form" onSubmit={saveAnganwadiContact}><h4>{text.anganwadi}</h4><div className="pregnancy-health-grid"><label>{text.workerName}<input value={contact.name} onChange={(event) => { setContact({ ...contact, name: event.target.value }); setContactSaved(false); }} /></label><label>{text.workerPhone}<input type="tel" value={contact.phone} onChange={(event) => { setContact({ ...contact, phone: event.target.value }); setContactSaved(false); }} /></label></div><button className="outline-button" type="submit">{contactSaved ? text.contactSaved : text.saveContact}</button>{contact.name && contact.phone && <a className="anganwadi-call" href={`tel:${contact.phone}`}>{text.anganwadi}: {contact.name}</a>}</form></section>
+      <section className="pregnancy-location">
+        <div className="pregnancy-section-title"><MapPin size={19} /><h4>{text.findHospital}</h4></div>
+        <p>{text.locationReady}</p>
+        <p className="nearby-location-note">{text.mapPrivacy}</p>
+        <div className="pregnancy-location-actions">
+          <button className="outline-button" type="button" onClick={getLocation} disabled={locationBusy}>
+            {locationBusy ? text.locationLoading : text.location}
+          </button>
+          <button className="outline-button" type="button" onClick={toggleTracking}>
+            {tracking ? text.stop : text.live}
+          </button>
+          <button className="primary-button" type="button" onClick={() => {
+            if (location) {
+              window.open(`https://www.google.com/maps/search/?api=1&query=${location.latitude},${location.longitude}+maternity+hospital`, '_blank', 'noopener,noreferrer');
+            } else {
+              getLocation();
+            }
+          }}>
+            {text.findHospital}
+          </button>
+          <a
+            className="outline-button"
+            href={location
+              ? `https://www.google.com/maps/search/?api=1&query=${location.latitude},${location.longitude}+Anganwadi`
+              : 'https://www.google.com/maps/search/?api=1&query=Anganwadi+near+me'}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {text.findAnganwadiMap}
+          </a>
+          {location && <button className="outline-button" type="button" onClick={openCurrentMap}>{text.openMap}</button>}
+        </div>
+        {location && (
+          <div className="location-details" role="status">
+            <strong>{text.currentLocation}</strong>
+            <span>{text.coordinates}: {location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</span>
+            <span>{text.accuracy}: {Math.round(location.accuracy)} m</span>
+            <span>{text.updated}: {new Date(location.recordedAt).toLocaleTimeString()}</span>
+          </div>
+        )}
+        {tracking && <p role="status">{text.live} {text.currentLocation.toLowerCase()}.</p>}
+        {locationError && <p className="form-error" role="alert">{locationError}</p>}
+        <section className="nearby-facility-group">
+          <h4>{text.findAnganwadi}</h4>
+          {anganwadiLoading && <p role="status">{text.findingAnganwadi}</p>}
+          {anganwadiError && <p className="form-error" role="alert">{anganwadiError}</p>}
+          {location && anganwadiSearched && !anganwadiLoading && !anganwadiError && nearbyAnganwadis.length === 0 && <p>{text.noAnganwadi}</p>}
+          {nearbyAnganwadis.length > 0 && (
+            <div className="care-list">
+              {nearbyAnganwadis.map((facility) => (
+                <div key={facility.id}>
+                  <strong>{facility.name}</strong>
+                  {facility.address && <small>{facility.address}</small>}
+                  <small>{facility.distanceKm < 1 ? `${Math.round(facility.distanceKm * 1000)} m` : `${facility.distanceKm.toFixed(1)} km`} away</small>
+                  <a
+                    className="outline-button"
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${facility.latitude},${facility.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {text.openAnganwadi}
+                  </a>
+                </div>
+              ))}
+            </div>
+          )}
+          <small className="nearby-location-note"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>.</small>
+        </section>
+      </section>
       <section className="pregnancy-report"><ShieldCheck size={19} /><div><h4>{text.report}</h4><p>{text.reportText}</p></div></section>
     </div>}
   </div>;

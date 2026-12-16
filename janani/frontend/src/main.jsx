@@ -9,6 +9,7 @@ import { apiRequest, createReminder, deleteReminder, getCycleLogs, getNotificati
 import ReproductiveCareGuide from './ReproductiveCareGuide';
 import PopulationHealthGuide from './PopulationHealthGuide';
 import PregnancyTracker from './PregnancyTracker';
+import LiveLocationTracker from './components/LiveLocationTracker';
 const SchemesSupport = React.lazy(() => import('./SchemesSupport'));
 
 const authCopy = {
@@ -225,6 +226,8 @@ function ModuleView({ view, go, copy, language }) {
   const [reminderError, setReminderError] = useState('');
   const [reminderBusy, setReminderBusy] = useState(false);
   const [location, setLocation] = useState(null);
+  const [locationError, setLocationError] = useState('');
+  const [locationBusy, setLocationBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
   const [chatInput, setChatInput] = useState('');
@@ -661,7 +664,26 @@ function ModuleView({ view, go, copy, language }) {
       setChatMessages((items) => [...items, { from: 'janani', text: chatError.message }]);
     } finally { setChatBusy(false); }
   };
-  const findLocation = () => navigator.geolocation?.getCurrentPosition((position) => setLocation(position.coords), () => setLocation({ latitude: 13.1007, longitude: 77.5963 }));
+  const findLocation = () => {
+    setLocationError('');
+    setLocation(null);
+    if (!navigator.geolocation) {
+      setLocationError('Location is not supported by this browser.');
+      return;
+    }
+    setLocationBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation(position.coords);
+        setLocationBusy(false);
+      },
+      () => {
+        setLocationError('Could not get your location. Check permission and try again.');
+        setLocationBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
   const content = {
     tracker: <><h2>{copy.tracker}</h2><PregnancyTracker language={language} onSave={saveMonth} />{error && <p className="form-error" role="alert">{error}</p>}</>,
     appointments: <><h2>{copy.appointments}</h2><p>{copy.injections}</p>{reminderForm}</>,
@@ -673,9 +695,10 @@ function ModuleView({ view, go, copy, language }) {
     population: <PopulationHealthGuide language={language} />,
     schemes: null,
     chat: <><h2>Ask JANANI</h2><p>Ask general questions or get educational information about pregnancy, infant care, nutrition, and JANANI features. Health answers are not a diagnosis or a substitute for a health worker.</p><div className="chat-panel"><div className="chat-messages" aria-live="polite">{chatMessages.length === 0 && <p className="chat-empty">Start with a question. For urgent help, contact local emergency services or a qualified health worker.</p>}{chatMessages.map((item, index) => <div className={`chat-message ${item.from === 'you' ? 'from-user' : 'from-janani'}`} key={`${index}-${item.from}`}><small>{item.from === 'you' ? 'You' : 'JANANI'}</small><p>{item.text}</p>{item.from === 'janani' && <button type="button" className="chat-speak" onClick={() => speakReply(item.text)} aria-label="Read JANANI response aloud" title="Read aloud"><Volume2 size={15}/></button>}</div>)}</div>{voiceError && <p className="chat-voice-error" role="alert">{voiceError}</p>}<form className="chat-form" onSubmit={sendChat}><input value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Type or speak your question..." maxLength={1000} aria-label="Message JANANI"/><button type="button" className={`chat-voice-button ${listening ? 'active' : ''}`} onClick={toggleListening} aria-label={listening ? 'Stop listening' : 'Speak your question'} title={listening ? 'Stop listening' : 'Speak your question'}><Mic size={17}/></button><button className="primary-button" disabled={chatBusy || !chatInput.trim()}>{chatBusy ? '...' : 'Send'} <ArrowRight size={16}/></button></form><small className="chat-language-hint">Voice language: {language === 'kn' ? 'Kannada' : language === 'hi' ? 'Hindi' : 'English'}</small></div></>,
-    emergency: <><h2>{copy.emergencyTitle}</h2><p>{copy.emergencyText}</p><div className="care-list"><div><Phone size={18}/><strong>Anganwadi worker — Lakshmi</strong><small>Yelahanka centre • 9876543210</small><button className="outline-button" onClick={() => window.location.href = 'tel:9876543210'}>{copy.call}</button></div><div><Phone size={18}/><strong>Emergency services</strong><small>For immediate danger, call 112.</small><button className="outline-button" onClick={() => window.location.href = 'tel:112'}>{copy.call}</button></div></div></>,
-    location: <><h2>{copy.findCenters}</h2><p>{copy.locationHint}</p><button className="primary-button" onClick={findLocation}><MapPin size={17}/> {copy.useLocation}</button>{location && <div className="care-list"><div><MapPin size={18}/><strong>Yelahanka Anganwadi Centre</strong><small>{location.latitude.toFixed(4)}, {location.longitude.toFixed(4)} • 1.8 km away • 9876543210</small><button className="outline-button" onClick={() => window.location.href = 'tel:9876543210'}>{copy.call}</button></div></div>}</>,
+    emergency: <><h2>{copy.emergencyTitle}</h2><LiveLocationTracker language={language} mode="emergency" /></>,
+    location: <><h2>{copy.findCenters}</h2><p>{copy.locationHint}</p><button type="button" className="primary-button" onClick={findLocation} disabled={locationBusy}><MapPin size={17}/> {locationBusy ? 'Getting location…' : copy.useLocation}</button>{locationError && <p className="form-error" role="alert">{locationError}</p>}{location && <div className="care-list"><div><MapPin size={18}/><strong>Your current location</strong><small>{location.latitude.toFixed(6)}, {location.longitude.toFixed(6)} · accuracy {Math.round(location.accuracy)} m</small><a className="outline-button" href={`https://www.google.com/maps?q=${location.latitude},${location.longitude}`} target="_blank" rel="noopener noreferrer">Open in Maps</a></div></div>}</>,
   }[view] || <><h2>{copy.overview}</h2><p>Choose a section from the care menu to get started.</p></>;
+  if (view === 'location') return <div className="module-view"><button className="back-link" onClick={() => go('dashboard')}>← {copy.overview}</button><div className="module-hero"><div><span className="section-kicker">{copy.findCenters}</span><LiveLocationTracker language={language} /></div><div className="module-hero-icon"><MapPin size={48}/></div></div></div>;
   if (view === 'schemes') return <div className="module-view scheme-module"><button className="back-link" onClick={() => go('dashboard')}>← {copy.overview}</button><React.Suspense fallback={<p role="status">Loading scheme information…</p>}><SchemesSupport language={language}/></React.Suspense></div>;
   return <div className="module-view"><button className="back-link" onClick={() => go('dashboard')}>← {copy.overview}</button><div className={`module-hero ${view === 'periods' ? 'module-hero-wide' : ''}`}><div><span className="section-kicker">{copy.journey}</span>{content}</div><div className="module-hero-icon"><Sparkles size={48}/></div></div></div>;
 }

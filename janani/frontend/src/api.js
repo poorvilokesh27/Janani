@@ -1,7 +1,11 @@
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export async function apiRequest(path, options = {}) {
-  const token = window.localStorage.getItem('janani_token');
+  // Auth endpoints must work even when the browser has an old access token.
+  // Their 401 responses (wrong password/OTP) describe the login attempt and
+  // should not be mistaken for an expired signed-in session.
+  const isAuthRequest = path.startsWith('/auth/');
+  const token = isAuthRequest ? null : window.localStorage.getItem('janani_token');
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
   let response;
@@ -11,7 +15,7 @@ export async function apiRequest(path, options = {}) {
     throw new Error('Cannot reach the JANANI API. Make sure the backend is running and reload the page.');
   }
   const body = await response.json().catch(() => ({}));
-  if (response.status === 401) {
+  if (response.status === 401 && !isAuthRequest) {
     window.localStorage.removeItem('janani_token');
     window.localStorage.removeItem('janani_user');
     window.dispatchEvent(new Event('janani-auth-expired'));
@@ -60,3 +64,10 @@ export const createReminder = (reminder) => apiRequest('/reminders', { method: '
 export const deleteReminder = (id) => apiRequest(`/reminders/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const getNotifications = () => apiRequest('/notifications');
 export const markNotificationRead = (id) => apiRequest(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' });
+export const getNearestAnganwadiContact = (location, { signal } = {}) => {
+  const params = new URLSearchParams({
+    latitude: String(location.latitude),
+    longitude: String(location.longitude),
+  });
+  return apiRequest(`/facilities/nearest-anganwadi?${params}`, { signal });
+};

@@ -6,7 +6,7 @@ JANANI is a full-stack maternal and reproductive health support website for preg
 
 The frontend includes a polished landing page and responsive care dashboard with working navigation for pregnancy tracking, appointments, nutrition and wellness, menstrual health, government schemes, educational chat, login, reminders, and profile entry points. The Express API includes JWT authentication, bcrypt password hashing, protected routes, appointment/reminder/profile/scheme/notification/chat endpoints, and an admin user listing endpoint.
 
-The product intentionally excludes hospital locators, emergency locators, GPS, live tracking, maps, and individualized diagnosis or treatment recommendations.
+The location finder can request browser location, then list nearby hospitals and Anganwadi centres within 10 km. Current and live tracking are user-initiated; nearby map listings use the public OpenStreetMap Overpass service and may be incomplete or unverified. Emergency contact lookup instead searches JANANI's registered Anganwadi records for the nearest centre phone number within 10 km. Directions open in Google Maps.
 
 ## Stack
 
@@ -57,7 +57,7 @@ To verify the current backend, open `http://localhost:4000/health` and `http://l
 
 ## Safety and data notes
 
-Health content is general educational information and should not replace a qualified healthcare professional. The chat can use Gemini when `GEMINI_API_KEY` is configured in `backend/.env`; without it, the API returns a safe generic fallback. The model is instructed not to diagnose or recommend medicines, and emergency and medication questions use fixed safety replies. Demo scheme and facility records are clearly marked as unverified and must be replaced or verified before production use. SMS reminders are stored as `queued` only when no provider is configured; they are never reported as delivered. Photo search and live location sharing are intentionally not claimed because the current UI and provider configuration do not support them. Emergency access is an explicit, authenticated ninth-month workflow and does not contact emergency services or continuously track location. Secrets and database credentials belong in environment variables and are never exposed to the frontend.
+Health content is general educational information and should not replace a qualified healthcare professional. The chat can use Gemini when `GEMINI_API_KEY` is configured in `backend/.env`; without it, the API returns a safe generic fallback. The model is instructed not to diagnose or recommend medicines, and emergency and medication questions use fixed safety replies. Demo scheme and facility records are clearly marked as unverified and must be replaced or verified before production use. SMS reminders are stored as `queued` only when no provider is configured; they are never reported as delivered. Location lookup is opt-in. The nearby map uses OpenStreetMap, while emergency contact lookup sends coordinates to JANANI's API and requires real Anganwadi records with coordinates and phone numbers in its database. The returned number is for the centre and is not represented as a verified ASHA worker's personal number; the app does not contact emergency services. Live tracking stops when its screen is closed. Secrets and database credentials belong in environment variables and are never exposed to the frontend.
 
 ## Testing and API examples
 
